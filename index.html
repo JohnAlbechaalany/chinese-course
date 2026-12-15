@@ -2526,11 +2526,9 @@ function todayCard(){
   const card=h('section',{class:'card today'});
   const big=h('button',{class:'big-hz',type:'button','aria-label':'Play '+v.zh,onclick:()=>say(v.zh,card)},v.zh);
   const lit=wordLiteral(v.zh);
-  const mb=h('button',{class:'btn sm',type:'button'},'I know it'); mb.addEventListener('click',()=>{ setBox(v.zh,4); mb.textContent='Mastered'; mb.disabled=true; burst(); updateMeter(); });
   card.append(h('div',{class:'kicker'},'Word of the day'),
     h('div',{class:'tw-word'},big,h('div',{class:'tw-meta'},pyNode(v.py),h('div',{class:'en'},v.en),lit?h('div',{class:'status'},'Literally: '+lit):'')),
-    h('div',{class:'tw-ex'},h('div',{class:'status'},'Example'),sentRow(Object.assign({},ex,{who:null}))),
-    h('div',{class:'actions'},playBtn('Play '+v.zh,()=>say(v.zh,card)),mb,UBY[v.unit]?h('a',{class:'btn sm',href:'#'+v.unit},unitLabel(v.unit)+' →'):''));
+    h('div',{class:'tw-ex'},h('div',{class:'status'},'Example'),sentRow(Object.assign({},ex,{who:null}))));
   return card;
 }
 function burst(){
