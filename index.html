@@ -289,12 +289,12 @@ button.tcell:hover{border-color:var(--accent);background:var(--accent-soft)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:22px;align-items:start;background:linear-gradient(135deg,var(--accent-soft),var(--surface) 60%)}
-.today .tw-word{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.today{display:flex;flex-direction:column;gap:12px;background:linear-gradient(135deg,var(--accent-soft),var(--surface) 60%)}
+.today .tw-word{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.today .tw-meta{display:flex;flex-direction:column;gap:2px}
+.today .tw-ex .srow{background:var(--surface);border-radius:12px;margin-top:4px}
 .today .big-hz{font-family:var(--hanzi);font-size:3.6rem;line-height:1.15;color:var(--accent);background:none;border:0;padding:0;cursor:pointer}
 .today .big-hz:hover{transform:scale(1.04)}
-.today .tw-sent .srow{background:var(--surface);border-radius:12px}
-@media (max-width:760px){.today{grid-template-columns:1fr}}
 .burst{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}
 .burst span{position:absolute;bottom:-40px;animation:burst-up 1.7s ease-out forwards}
 @keyframes burst-up{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(-95vh) rotate(260deg);opacity:0}}
@@ -2517,19 +2517,21 @@ function unitCard(U){
 function dayKey(){ const d=new Date(); return d.getFullYear()*400+d.getMonth()*32+d.getDate(); }
 function todayCard(){
   const k=dayKey();
-  const words=VOCAB.filter(v=>/^[一-鿿]+$/.test(v.zh)&&(S.box[v.zh]||0)<3); const pool=words.length?words:VOCAB;
+  const sents=[]; UNITS.forEach(U=>U.blocks.forEach(b=>(b.sent||[]).forEach(x=>sents.push(x))));
+  const plain=z=>z.replace(/[，。？！\s]/g,'');
+  const withEx=VOCAB.filter(v=>/^[一-鿿]+$/.test(v.zh)&&sents.some(x=>plain(x.zh).includes(v.zh)&&plain(x.zh)!==v.zh));
+  const todo=withEx.filter(v=>(S.box[v.zh]||0)<3); const pool=todo.length?todo:withEx;
   const v=pool[(k*7919)%pool.length];
-  const sents=[]; UNITS.forEach(U=>U.blocks.forEach(b=>(b.sent||[]).forEach(x=>{ if(x.zh.replace(/[，。？！\s]/g,'').length>=4) sents.push(Object.assign({unit:U.id},x)); })));
-  const st=sents[(k*104729)%sents.length];
-  const wbox=h('div',{class:'tw-word'});
-  const big=h('button',{class:'big-hz',type:'button','aria-label':'Play '+v.zh,onclick:()=>say(v.zh,wbox)},v.zh);
+  const exs=sents.filter(x=>plain(x.zh).includes(v.zh)&&plain(x.zh)!==v.zh); const ex=exs[(k*31)%exs.length];
+  const card=h('section',{class:'card today'});
+  const big=h('button',{class:'big-hz',type:'button','aria-label':'Play '+v.zh,onclick:()=>say(v.zh,card)},v.zh);
   const lit=wordLiteral(v.zh);
-  const mb=h('button',{class:'btn sm',type:'button'},'I know it'); mb.addEventListener('click',()=>{ setBox(v.zh,4); mb.textContent='Mastered'; mb.disabled=true; burst(); });
-  wbox.append(h('div',{class:'kicker'},'Word of the day'),big,pyNode(v.py),h('div',{class:'en'},v.en),lit?h('div',{class:'status'},'Literally: '+lit):'',
-    h('div',{class:'actions'},playBtn('Play '+v.zh,()=>say(v.zh,wbox)),mb,UBY[v.unit]?h('a',{class:'btn sm',href:'#'+v.unit},unitLabel(v.unit)+' →'):''));
-  const sbox=h('div',{class:'tw-sent'},h('div',{class:'kicker'},'Sentence of the day'));
-  const row=sentRow(st); sbox.append(row,h('p',{class:'status'},'Say it out loud three times: slow, normal, then fast with the speed buttons.'));
-  return h('section',{class:'card today'},wbox,sbox);
+  const mb=h('button',{class:'btn sm',type:'button'},'I know it'); mb.addEventListener('click',()=>{ setBox(v.zh,4); mb.textContent='Mastered'; mb.disabled=true; burst(); updateMeter(); });
+  card.append(h('div',{class:'kicker'},'Word of the day'),
+    h('div',{class:'tw-word'},big,h('div',{class:'tw-meta'},pyNode(v.py),h('div',{class:'en'},v.en),lit?h('div',{class:'status'},'Literally: '+lit):'')),
+    h('div',{class:'tw-ex'},h('div',{class:'status'},'Example'),sentRow(Object.assign({},ex,{who:null}))),
+    h('div',{class:'actions'},playBtn('Play '+v.zh,()=>say(v.zh,card)),mb,UBY[v.unit]?h('a',{class:'btn sm',href:'#'+v.unit},unitLabel(v.unit)+' →'):''));
+  return card;
 }
 function burst(){
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
