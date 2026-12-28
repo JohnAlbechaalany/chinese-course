@@ -365,6 +365,14 @@ button.tcell:hover{border-color:var(--accent);background:var(--accent-soft)}
   .grid{grid-template-columns:minmax(0,1fr);gap:10px}
   .grp-h{margin:18px 0 8px}
 }
+.toc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-6px 0 16px}
+.toc-l{font-size:.78rem;font-weight:700;color:var(--muted);margin-right:2px}
+.toc button{font:600 .8rem var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 11px;cursor:pointer;text-align:left;line-height:1.3}
+.toc button:hover,.toc button:focus-visible{border-color:var(--accent);color:var(--accent)}
+.toc .toc-ex{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.toc ruby rt{font-size:.62em}
+main .card{scroll-margin-top:96px}
+@media (max-width:700px){.toc{gap:5px;margin:-4px 0 14px}.toc button{font-size:.74rem;padding:5px 9px}.toc-l{width:100%}}
 </style>
 </head>
 <body class="tone-color">
@@ -2780,9 +2788,14 @@ function renderUnit(id){
   const listenAll=h('button',{class:'btn primary',type:'button'},U.group==='pinyin'||U.group==='grammar'?'Listen to the whole unit':U.group==='theme'?'Listen to the whole theme':'Listen to the whole lesson');
   listenAll.addEventListener('click',()=>A.play(allLines,{repeat:true}));
   main.append(h('div',{class:'view-h'},h('div',{},h('div',{class:'kicker'},U.kicker),h('h1',{},U.title),h('p',{class:'sub'},U.summary)),h('div',{class:'actions'},listenAll)));
-  U.blocks.forEach(b=>{
-    if(b.t==='build'){ main.append(builderCard(b)); return; }
-    const lines=[]; const card=h('section',{class:'card'});
+  const toc=h('nav',{class:'toc','aria-label':'On this page'}); const tocItems=[]; main.append(toc);
+  queueMicrotask(()=>{ if(tocItems.length<3) { toc.remove(); return; }
+    toc.append(h('span',{class:'toc-l'},'On this page:'));
+    tocItems.forEach(([k,t])=>{ const b=h('button',{type:'button'},rich(t)); b.addEventListener('click',()=>{ const el=document.getElementById('sec-'+k); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }); toc.append(b); });
+    const ex=document.getElementById('practice-'+id); if(ex){ const b=h('button',{type:'button',class:'toc-ex'},'Exercises'); b.addEventListener('click',()=>ex.scrollIntoView({behavior:'smooth',block:'start'})); toc.append(b); } });
+  U.blocks.forEach((b,bk)=>{
+    if(b.t==='build'){ const bc=builderCard(b); bc.id='sec-'+bk; if(b.h) tocItems.push([bk,b.h]); main.append(bc); return; }
+    const lines=[]; const card=h('section',{class:'card'}); card.id='sec-'+bk; if(b.h) tocItems.push([bk,b.h]);
     const lb=h('button',{class:'btn sm',type:'button'},'Listen'); lb.addEventListener('click',()=>A.play(lines,{repeat:true}));
     card.append(h('div',{class:'card-h'},h('h2',{},rich(b.h)),(b.link&&!b.vocab&&!b.sent)?null:lb));
     (b.p||[]).forEach(par=>{ card.append(h('p',{},rich(par))); });
